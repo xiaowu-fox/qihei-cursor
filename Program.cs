@@ -84,6 +84,18 @@ namespace QiheiCursor
                 using (var bmp = Art.CatIcon(512)) bmp.Save(args[1] + ".png", SDI.ImageFormat.Png);
                 CurWriter.WriteIco(args[1] + ".ico", new[] { 16, 24, 32, 48, 64, 128, 256 });
                 return;
+            }
+            if (args != null && args.Length >= 1 && args[0] == "--check-update")
+            {
+                var ev = new System.Threading.ManualResetEvent(false);
+                Updater.Info got = null;
+                string gerr = null;
+                Updater.Check(delegate(Updater.Info i, string e) { got = i; gerr = e; ev.Set(); });
+                ev.WaitOne(20000);
+                string line = got == null ? ("ERR=" + (gerr == null ? "timeout" : gerr))
+                    : ("LATEST=" + got.Tag + " URL=" + got.Url + " CMP=" + Updater.Compare(Updater.AppVer, got.Tag));
+                System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "qc_check.txt"), line);
+                return;
             }            if (args != null && args.Length >= 2 && args[0] == "--make-ico")
             {
                 CurWriter.WriteIco(args[1], new[] { 16, 24, 32, 48, 64, 256 });
@@ -2541,6 +2553,7 @@ namespace QiheiCursor
                 string err = null;
                 try
                 {
+                    try { System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072; } catch { }
                     var req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(Api);
                     req.UserAgent = "QiheiCursor-Updater";
                     req.Timeout = 15000;
@@ -2567,6 +2580,7 @@ namespace QiheiCursor
         public static void Apply(Info info)
         {
             if (info == null || string.IsNullOrEmpty(info.Url)) throw new Exception("没有可下载的更新包");
+            try { System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072; } catch { }
             string tmp = Path.Combine(Path.GetTempPath(), "qihei_cursor_upd");
             if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
             Directory.CreateDirectory(tmp);
