@@ -287,14 +287,14 @@ namespace QiheiCursor
     internal static class Art
     {
         // ---------- 柒嘿调色 ----------
-        public static SD.Color Ink = SD.Color.FromArgb(255, 23, 24, 29);
+        public static SD.Color Ink = SD.Color.FromArgb(255, 27, 29, 35);
         public static SD.Color InkHi = SD.Color.FromArgb(255, 46, 48, 57);
         public static SD.Color EyeC = SD.Color.FromArgb(255, 214, 242, 74);
         public static readonly SD.Color PupilC = SD.Color.FromArgb(255, 9, 9, 11);
-        public static SD.Color RimC = SD.Color.FromArgb(200, 255, 255, 255);
+        public static SD.Color RimC = SD.Color.FromArgb(255, 255, 255, 255);
         public static readonly SD.Color PaperC = SD.Color.FromArgb(255, 244, 245, 248);
 
-        private const float RimW = 1.0f;     // 外描边宽度
+        private const float RimW = 0.85f;    // 外描边宽度
         private const float RoundR = 1.3f;   // 圆角扩张半径
 
         // ---------- 主题 ----------
@@ -355,7 +355,34 @@ namespace QiheiCursor
                 using (var pen = new SD.Pen(fill, round * 2) { LineJoin = SD2.LineJoin.Round })
                     g.DrawPath(pen, p);
             }
-            using (var b = B(fill)) g.FillPath(b, p);
+            var bb = p.GetBounds();
+            if (bb.Width > 0 && bb.Height > 0)
+            {
+                using (var lg = new SD2.LinearGradientBrush(new SD.RectangleF(bb.X, bb.Y, Math.Max(bb.Width, 0.1f), Math.Max(bb.Height, 0.1f)), Lighten(fill, 0.26f), Lighten(fill, -0.08f), 62f))
+                    g.FillPath(lg, p);
+            }
+            else { using (var b = B(fill)) g.FillPath(b, p); }
+        }
+
+        private static SD.Color Lighten(SD.Color c, float f)
+        {
+            int rr, gg, bb2;
+            if (f >= 0)
+            {
+                rr = (int)(c.R + (255 - c.R) * f);
+                gg = (int)(c.G + (255 - c.G) * f);
+                bb2 = (int)(c.B + (255 - c.B) * f);
+            }
+            else
+            {
+                rr = (int)(c.R * (1 + f));
+                gg = (int)(c.G * (1 + f));
+                bb2 = (int)(c.B * (1 + f));
+            }
+            if (rr < 0) rr = 0; if (rr > 255) rr = 255;
+            if (gg < 0) gg = 0; if (gg > 255) gg = 255;
+            if (bb2 < 0) bb2 = 0; if (bb2 > 255) bb2 = 255;
+            return SD.Color.FromArgb(c.A, rr, gg, bb2);
         }
 
         // 可指定描边宽度的版本(并集图形用: 描全部子路径 -> 填充覆盖内部白线)
@@ -521,10 +548,10 @@ namespace QiheiCursor
         // ============ 1 正常选择 ============
         public static void Arrow(SD.Graphics g)
         {
-            Poly(g, 0.9f, new SD.PointF[] {
-                new SD.PointF(1.4f, 1.3f), new SD.PointF(1.4f, 23.4f), new SD.PointF(6.8f, 17.9f),
-                new SD.PointF(10.4f, 26.4f), new SD.PointF(14.0f, 24.6f), new SD.PointF(10.6f, 16.3f),
-                new SD.PointF(17.6f, 15.5f)
+            Poly(g, 0.38f, new SD.PointF[] {
+                new SD.PointF(1.7f, 1.4f), new SD.PointF(1.7f, 20.0f), new SD.PointF(6.3f, 15.0f),
+                new SD.PointF(9.2f, 22.9f), new SD.PointF(11.9f, 21.6f), new SD.PointF(9.2f, 13.4f),
+                new SD.PointF(14.8f, 12.4f)
             });
         }
 
@@ -803,7 +830,7 @@ namespace QiheiCursor
             using (var g = SD.Graphics.FromImage(bmp))
             {
                 g.SmoothingMode = SD2.SmoothingMode.AntiAlias;
-                g.PixelOffsetMode = SD2.PixelOffsetMode.HighQuality;
+                g.PixelOffsetMode = SD2.PixelOffsetMode.Half;
                 g.InterpolationMode = SD2.InterpolationMode.HighQualityBicubic;
                 g.Clear(SD.Color.Transparent);
                 float k = size / 32f;
@@ -832,18 +859,30 @@ namespace QiheiCursor
         public static SD.Bitmap Render(string key, int size)
         {
             var role = Roles.Get(key);
-            var bmp = new SD.Bitmap(size, size, SDI.PixelFormat.Format32bppArgb);
-            using (var g = SD.Graphics.FromImage(bmp))
+            int ss = 4;
+            if (size < 24) ss = 6;
+            using (var big = new SD.Bitmap(size * ss, size * ss, SDI.PixelFormat.Format32bppArgb))
             {
-                g.SmoothingMode = SD2.SmoothingMode.AntiAlias;
-                g.PixelOffsetMode = SD2.PixelOffsetMode.HighQuality;
-                g.InterpolationMode = SD2.InterpolationMode.HighQualityBicubic;
-                g.Clear(SD.Color.Transparent);
-                float k = size / 32f;
-                g.ScaleTransform(k, k);
-                role.Draw(g);
+                using (var g = SD.Graphics.FromImage(big))
+                {
+                    g.SmoothingMode = SD2.SmoothingMode.AntiAlias;
+                    g.PixelOffsetMode = SD2.PixelOffsetMode.HighQuality;
+                    g.Clear(SD.Color.Transparent);
+                    float k = (size * ss) / 32f;
+                    g.ScaleTransform(k, k);
+                    role.Draw(g);
+                }
+                var bmp = new SD.Bitmap(size, size, SDI.PixelFormat.Format32bppArgb);
+                using (var g2 = SD.Graphics.FromImage(bmp))
+                {
+                    g2.InterpolationMode = SD2.InterpolationMode.HighQualityBicubic;
+                    g2.PixelOffsetMode = SD2.PixelOffsetMode.HighQuality;
+                    g2.CompositingQuality = SD2.CompositingQuality.HighQuality;
+                    g2.SmoothingMode = SD2.SmoothingMode.HighQuality;
+                    g2.DrawImage(big, new SD.Rectangle(0, 0, size, size), new SD.Rectangle(0, 0, size * ss, size * ss), SD.GraphicsUnit.Pixel);
+                }
+                return bmp;
             }
-            return bmp;
         }
 
         // 应用图标
@@ -943,7 +982,7 @@ namespace QiheiCursor
     {
         public static readonly List<Theme> All = new List<Theme>
         {
-            new Theme("ink",      "柒嘿墨",   "#17181D", "#D6F24A", false),
+            new Theme("ink",      "柒嘿墨",   "#1B1D23", "#D6F24A", false),
             new Theme("cinnabar", "朱砂",     "#3A1517", "#FF5A4E", false),
             new Theme("ocean",    "深海",     "#10243A", "#4FC3FF", false),
             new Theme("amber",    "琥珀",     "#3A2A12", "#FFB43C", false),
@@ -2570,7 +2609,7 @@ namespace QiheiCursor
 
     internal static class Updater
     {
-        public const string AppVer = "1.4.4";
+        public const string AppVer = "1.4.9";
         private const string Api = "https://api.github.com/repos/xiaowu-fox/qihei-cursor/releases/latest";
 
         internal class Info
