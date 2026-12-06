@@ -287,11 +287,11 @@ namespace QiheiCursor
     internal static class Art
     {
         // ---------- 柒嘿调色 ----------
-        public static SD.Color Ink = SD.Color.FromArgb(255, 27, 29, 35);
+        public static SD.Color Ink = SD.Color.FromArgb(255, 12, 13, 17);
         public static SD.Color InkHi = SD.Color.FromArgb(255, 46, 48, 57);
         public static SD.Color EyeC = SD.Color.FromArgb(255, 214, 242, 74);
         public static readonly SD.Color PupilC = SD.Color.FromArgb(255, 9, 9, 11);
-        public static SD.Color RimC = SD.Color.FromArgb(255, 255, 255, 255);
+        public static SD.Color RimC = SD.Color.FromArgb(0, 255, 255, 255);
         public static readonly SD.Color PaperC = SD.Color.FromArgb(255, 244, 245, 248);
 
         private const float RimW = 0.85f;    // 外描边宽度
@@ -355,13 +355,7 @@ namespace QiheiCursor
                 using (var pen = new SD.Pen(fill, round * 2) { LineJoin = SD2.LineJoin.Round })
                     g.DrawPath(pen, p);
             }
-            var bb = p.GetBounds();
-            if (bb.Width > 0 && bb.Height > 0)
-            {
-                using (var lg = new SD2.LinearGradientBrush(new SD.RectangleF(bb.X, bb.Y, Math.Max(bb.Width, 0.1f), Math.Max(bb.Height, 0.1f)), Lighten(fill, 0.26f), Lighten(fill, -0.08f), 62f))
-                    g.FillPath(lg, p);
-            }
-            else { using (var b = B(fill)) g.FillPath(b, p); }
+            using (var b = B(fill)) g.FillPath(b, p);
         }
 
         private static SD.Color Lighten(SD.Color c, float f)
@@ -982,7 +976,7 @@ namespace QiheiCursor
     {
         public static readonly List<Theme> All = new List<Theme>
         {
-            new Theme("ink",      "柒嘿墨",   "#1B1D23", "#D6F24A", false),
+            new Theme("ink",      "柒嘿墨",   "#0C0D11", "#D6F24A", false),
             new Theme("cinnabar", "朱砂",     "#3A1517", "#FF5A4E", false),
             new Theme("ocean",    "深海",     "#10243A", "#4FC3FF", false),
             new Theme("amber",    "琥珀",     "#3A2A12", "#FFB43C", false),
@@ -2609,7 +2603,7 @@ namespace QiheiCursor
 
     internal static class Updater
     {
-        public const string AppVer = "1.4.9";
+        public const string AppVer = "1.5.0";
         private const string Api = "https://api.github.com/repos/xiaowu-fox/qihei-cursor/releases/latest";
 
         internal class Info
