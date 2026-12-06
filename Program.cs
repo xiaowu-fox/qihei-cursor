@@ -143,6 +143,29 @@ namespace QiheiCursor
                     return;
                 }
                 if (args[0] == "--restore") { CursorSys.Restore(); return; }
+                if (args[0] == "--skin")
+                {
+                    // --skin <slug|链接>  下载并应用在线皮肤; --skin off 回到柒嘿
+                    if (args.Length < 2) return;
+                    if (args[1] == "off") Sweezy.Clear();
+                    else
+                    {
+                        Sweezy.Result r = Sweezy.Install(args[1]);
+                        if (r.Err != null)
+                        {
+                            System.IO.File.WriteAllText(Path.Combine(Path.GetTempPath(), "qc_skin.txt"), "ERR=" + r.Err, Encoding.UTF8);
+                            return;
+                        }
+                        System.IO.File.WriteAllText(Path.Combine(Path.GetTempPath(), "qc_skin.txt"), "OK=" + r.Name, Encoding.UTF8);
+                    }
+                    int sk = Cfg.GetInt("size", 32);
+                    var th2 = Themes.Get(Cfg.Get("theme", "ink"));
+                    Themes.Use(th2);
+                    string d2 = Path.Combine(CurDir, "s" + sk);
+                    if (!Directory.Exists(d2)) Generate(d2, sk, th2.Rgb);
+                    CursorSys.Apply(d2, sk);
+                    return;
+                }
             }
 
             app.Run(new MainWindow());
@@ -189,6 +212,159 @@ namespace QiheiCursor
             var sb = new StringBuilder();
             foreach (var kv in map) sb.AppendLine(kv.Key + "=" + kv.Value);
             try { System.IO.File.WriteAllText(File, sb.ToString(), new UTF8Encoding(false)); } catch { }
+        }
+    }
+
+    // ==================== Sweezy 在线皮肤 ====================
+    internal static class Sweezy
+    {
+        public const string Host = "https://sweezy-cursors.com";
+        private const string UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+        public static string SkinDir { get { return Path.Combine(Program.DataDir, "skin"); } }
+
+        public class Pick
+        {
+            public string Slug;
+            public string Name;
+            public string Cat;
+            public string Poster;
+            public Pick(string slug, string name, string cat, string poster)
+            {
+                this.Slug = slug; this.Name = name; this.Cat = cat; this.Poster = poster;
+            }
+        }
+
+        public class Result
+        {
+            public string Err;
+            public string Name;
+        }
+
+        // 精选集：预览图地址取自 Sweezy 的 CDN，直接远程加载
+        public static readonly Pick[] Curated = new Pick[]
+        {
+            new Pick("elegant-black-gloss-gradient-cursor", "优雅黑光泽", "黑美学", "https://cdn.sweezy-cursors.com/cursor_packs/4666520d-6609-4795-a0cd-3abd9333046c/elegant-black-gloss-gradient-cursor--poster--b83dd2.png"),
+            new Pick("black-pixel-paw-heart-cursor", "像素爪印甜心", "黑美学", "https://cdn.sweezy-cursors.com/cursor_packs/174fcef6-e40a-49f9-b6ec-b40f2767dc8b/black-pixel-paw-heart-cursor--poster--7a8b87.png"),
+            new Pick("coraline-black-cat-movie-cursor", "鬼妈妈黑猫", "猫", "https://cdn.sweezy-cursors.com/cursor_packs/6f37e4a6-34d0-4977-bdb9-877993dd7290/coraline-black-cat-movie-cursor--poster--99fa99.png"),
+            new Pick("sanrio-chococat", "巧克力黑猫", "猫", "https://cdn.sweezy-cursors.com/cursor_packs/b018866a-3e8d-422b-b2bd-c1702cae69bc/sanrio-chococat--poster--1fbc5f.png"),
+            new Pick("cursed-cat-meme", "诅咒猫猫", "猫", "https://cdn.sweezy-cursors.com/cursor_packs/a4e959da-ff69-40f1-9d52-3a40601c626a/cursed-cat-meme--poster--588506.png"),
+            new Pick("venom", "毒液", "动漫", "https://cdn.sweezy-cursors.com/cursor_packs/b1e83bab-049e-4ae2-8b01-131e77ea96b6/venom--poster--6e3a89.png"),
+            new Pick("hollow-knight-shade-cursor", "空洞骑士暗影", "游戏", "https://cdn.sweezy-cursors.com/cursor_packs/fdca9020-b3fb-4601-806b-ad7d940636ef/hollow-knight-shade-cursor--poster--0640c0.png"),
+            new Pick("black-panther", "黑豹", "影视", "https://cdn.sweezy-cursors.com/cursor_packs/cb104b14-ee24-4e79-8f2b-c4eb172ac1bc/black-panther--poster--97614b.png"),
+            new Pick("naruto-itachi-uchiha-crow", "鼬与乌鸦", "动漫", "https://cdn.sweezy-cursors.com/cursor_packs/0e40a55a-2af2-4778-8f96-fdabff8a8363/naruto-itachi-uchiha-crow--poster--c374d9.png"),
+            new Pick("mickey-mouse-black-hand-inflated-glove", "米奇黑手套", "卡通", "https://cdn.sweezy-cursors.com/cursor_packs/0bc3dd98-b229-4729-b947-e8fe0932cf7a/mickey-mouse-black-hand-inflated-glove--poster--246ed8.png"),
+            new Pick("boom-slingers-m0u5e-cute-cursor", "萌系鼠标", "可爱", "https://cdn.sweezy-cursors.com/cursor_packs/f5c88dc5-5854-4e06-9953-3af6f35267a2/boom-slingers-m0u5e-cute-cursor--poster--6d5b2d.png"),
+            new Pick("rilakkuma-korilakkuma-christmas-cursor", "轻松熊圣诞", "可爱", "https://cdn.sweezy-cursors.com/cursor_packs/189ade44-1acd-45eb-88ba-940fc7b558c7/rilakkuma-korilakkuma-christmas-cursor--poster--ca3ca1.png"),
+            new Pick("pusheen-christmas-gift-cursor", "布丁圣诞", "可爱", "https://cdn.sweezy-cursors.com/cursor_packs/90b07cea-bdf7-4592-8505-e4fe8734c9ef/pusheen-christmas-gift-cursor--poster--7b5abe.png"),
+            new Pick("3d-mac", "立体 Mac 指针", "极简", "https://cdn.sweezy-cursors.com/cursor_packs/97e089a3-17b1-4390-bdee-d2fdc77ee6fe/3d-mac--poster--b81e7e.png"),
+            new Pick("love-heart-macos", "爱心指针", "极简", "https://cdn.sweezy-cursors.com/cursor_packs/7112f3b6-e966-42b4-87f4-9848061bcd61/love-heart-macos--poster--cb0be0.png")
+        };
+
+        public static Pick Find(string slug)
+        {
+            for (int i = 0; i < Curated.Length; i++)
+                if (Curated[i].Slug == slug) return Curated[i];
+            return null;
+        }
+
+        public static string ActiveSlug { get { return Cfg.Get("skin", ""); } }
+        public static string ActiveName { get { return Cfg.Get("skinname", ""); } }
+        public static bool Active { get { return ActiveSlug.Length > 0; } }
+
+        public static string SkinFile(string key)
+        {
+            string a = Path.Combine(SkinDir, key + ".ani");
+            if (File.Exists(a)) return a;
+            string c = Path.Combine(SkinDir, key + ".cur");
+            if (File.Exists(c)) return c;
+            return null;
+        }
+
+        public static void Clear()
+        {
+            try { if (Directory.Exists(SkinDir)) Directory.Delete(SkinDir, true); }
+            catch { }
+            Cfg.Set("skin", "");
+            Cfg.Set("skinname", "");
+        }
+
+        public static Result Install(string input)
+        {
+            var res = new Result();
+            string slug = ParseSlug(input);
+            if (slug.Length == 0) { res.Err = "没识别出皮肤包名"; return res; }
+            Pick p = Find(slug);
+            res.Name = p != null ? p.Name : slug;
+            try
+            {
+                System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072;
+                string url = Host + "/cursor/" + slug + "/downloads/complete-pack/";
+                string tmp = Path.Combine(Path.GetTempPath(), "sw_" + Guid.NewGuid().ToString("N") + ".zip");
+                using (var wc = new System.Net.WebClient())
+                {
+                    wc.Headers.Add("User-Agent", UA);
+                    wc.Headers.Add("Accept", "*/*");
+                    wc.DownloadFile(url, tmp);
+                }
+                int n = 0;
+                try { if (Directory.Exists(SkinDir)) Directory.Delete(SkinDir, true); } catch { }
+                Directory.CreateDirectory(SkinDir);
+                using (var fs = File.OpenRead(tmp))
+                using (var za = new System.IO.Compression.ZipArchive(fs, System.IO.Compression.ZipArchiveMode.Read))
+                {
+                    foreach (var e in za.Entries)
+                    {
+                        string fn = Path.GetFileName(e.FullName);
+                        string low = fn.ToLowerInvariant();
+                        if (!low.EndsWith(".cur") && !low.EndsWith(".ani")) continue;
+                        string key = MapRole(low);
+                        if (key == null) continue;
+                        string ext = low.EndsWith(".ani") ? ".ani" : ".cur";
+                        string dst = Path.Combine(SkinDir, key + ext);
+                        string dst2 = Path.Combine(SkinDir, key + (ext == ".ani" ? ".cur" : ".ani"));
+                        if (File.Exists(dst) || File.Exists(dst2)) continue;
+                        using (var s = e.Open())
+                        using (var d = File.Create(dst))
+                        {
+                            byte[] buf = new byte[8192];
+                            int r;
+                            while ((r = s.Read(buf, 0, buf.Length)) > 0) d.Write(buf, 0, r);
+                        }
+                        n++;
+                    }
+                }
+                try { File.Delete(tmp); } catch { }
+                if (n == 0) { res.Err = "这个包里没有可用的光标文件"; return res; }
+                Cfg.Set("skin", slug);
+                Cfg.Set("skinname", res.Name);
+                return res;
+            }
+            catch (Exception ex) { res.Err = ex.Message; return res; }
+        }
+
+        private static string MapRole(string low)
+        {
+            if (low.Contains("--cursor--")) return "Arrow";
+            if (low.Contains("--pointer--")) return "Hand";
+            if (low.Contains("--text--")) return "IBeam";
+            if (low.Contains("--precision--")) return "Crosshair";
+            if (low.Contains("--busy--")) return "Wait";
+            if (low.Contains("--working--")) return "AppStarting";
+            if (low.Contains("--unavailable--")) return "No";
+            if (low.Contains("--help--")) return "Help";
+            if (low.Contains("--move--")) return "SizeAll";
+            return null;
+        }
+
+        public static string ParseSlug(string input)
+        {
+            if (input == null) return "";
+            string s = input.Trim();
+            var m = System.Text.RegularExpressions.Regex.Match(s, "/cursor/([a-z0-9][a-z0-9\\-]{1,90})");
+            if (m.Success) return m.Groups[1].Value;
+            if (System.Text.RegularExpressions.Regex.IsMatch(s, "^[a-z0-9][a-z0-9\\-]{1,90}$")) return s;
+            return "";
         }
     }
 
@@ -1192,9 +1368,8 @@ namespace QiheiCursor
             {
                 uint id;
                 if (!OcrMap.TryGetValue(r.Key, out id)) continue;
-                string file = Path.Combine(dir, r.Key + ".ani");
-                if (!File.Exists(file)) file = Path.Combine(dir, r.Key + ".cur");
-                if (!File.Exists(file)) continue;
+                string file = ResolveFile(dir, r.Key);
+                if (file == null) continue;
                 try
                 {
                     IntPtr h = LoadCursorFromFile(file);
@@ -1202,6 +1377,18 @@ namespace QiheiCursor
                 }
                 catch { }
             }
+        }
+
+        // 皮肤优先：先查在线皮肤目录，再回落到本地生成的柒嘿套件
+        public static string ResolveFile(string dir, string key)
+        {
+            string sk = Sweezy.SkinFile(key);
+            if (sk != null) return sk;
+            string f = Path.Combine(dir, key + ".ani");
+            if (File.Exists(f)) return f;
+            f = Path.Combine(dir, key + ".cur");
+            if (File.Exists(f)) return f;
+            return null;
         }
 
         public static void RestoreNative()
@@ -1247,12 +1434,11 @@ namespace QiheiCursor
                 if (k == null) return "无法打开光标注册表";
                 foreach (var r in Roles.All)
                 {
-                    string file = Path.Combine(dir, r.Key + ".ani");
-                    if (!File.Exists(file)) file = Path.Combine(dir, r.Key + ".cur");
-                    if (!File.Exists(file)) continue;
+                    string file = ResolveFile(dir, r.Key);
+                    if (file == null) continue;
                     k.SetValue(r.Key, file, RegistryValueKind.ExpandString);
                 }
-                k.SetValue("", "柒嘿指针 " + size + "px", RegistryValueKind.String);
+                k.SetValue("", (Sweezy.Active ? "柒嘿指针 · " + Sweezy.ActiveName : "柒嘿指针 " + size + "px"), RegistryValueKind.String);
             }
             ApplyNative(dir);
             try
@@ -1713,7 +1899,7 @@ namespace QiheiCursor
             logoBox.Children.Add(logo);
             var tt = new StackPanel { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             tt.Children.Add(new TextBlock { Text = "柒嘿指针", Foreground = new SolidColorBrush(C_TEXT), FontSize = 16, FontWeight = FontWeights.SemiBold, FontFamily = new FontFamily("Microsoft YaHei") });
-            tt.Children.Add(new TextBlock { Text = "QIHEI  CURSOR  ·  v1.4.4", Foreground = new SolidColorBrush(C_MUTED), FontSize = 10.5, Margin = new Thickness(0, 1, 0, 0) });
+            tt.Children.Add(new TextBlock { Text = "QIHEI  CURSOR  ·  v" + Updater.AppVer, Foreground = new SolidColorBrush(C_MUTED), FontSize = 10.5, Margin = new Thickness(0, 1, 0, 0) });
             logoBox.Children.Add(tt);
             bar.Children.Add(logoBox);
 
@@ -2205,6 +2391,20 @@ namespace QiheiCursor
             catch (Exception ex) { SetStatus("应用失败: " + ex.Message, true); }
         }
 
+        // 外部皮肤(在线下载)装上后重新落地一次, 走同一套应用链
+        internal void ApplyExternal(string label)
+        {
+            try
+            {
+                if (_currentDir.Length == 0 || !Directory.Exists(_currentDir)) GenerateAll();
+                string err = CursorSys.Apply(_currentDir, _size);
+                if (err != null) { SetStatus(err, true); return; }
+                SetStatus("当前皮肤: " + label, false);
+                if (_tray != null) _tray.ShowBalloonTip(1600, "柒嘿指针", "已换上「" + label + "」", WF.ToolTipIcon.None);
+            }
+            catch (Exception ex) { SetStatus("应用失败: " + ex.Message, true); }
+        }
+
         private void DoRestore()
         {
             try
@@ -2218,10 +2418,10 @@ namespace QiheiCursor
 
         private void UpdateStatus()
         {
-            SetStatus(CursorSys.IsApplied() ? "当前正在使用柒嘿指针" : "当前为系统默认指针", false);
+            SetStatus(CursorSys.IsApplied() ? (Sweezy.Active ? "当前皮肤: " + Sweezy.ActiveName : "当前正在使用柒嘿指针") : "当前为系统默认指针", false);
         }
 
-        private void SetStatus(string text, bool error)
+        internal void SetStatus(string text, bool error)
         {
             _status.Text = text;
             _status.Foreground = new SolidColorBrush(error ? Color.FromRgb(0xF0, 0x8A, 0x8A) : C_MUTED);
@@ -2278,6 +2478,10 @@ namespace QiheiCursor
         private readonly List<Border> _themeChips = new List<Border>();
         private readonly List<Border> _styleChips = new List<Border>();
         private readonly List<Border> _tintChips = new List<Border>();
+        private readonly List<Border> _skinChips = new List<Border>();
+        private TextBlock _skinLabel;
+        private Border _skinOff;
+        private TextBox _skinBox;
         private Border _autoChip;
         private TextBlock _autoLabel;
         private TextBlock _updStatus;
@@ -2291,7 +2495,7 @@ namespace QiheiCursor
         {
             _m = m;
             Title = "柒嘿指针 · 设置";
-            Width = 452; Height = 700;
+            Width = 452; Height = 780;
             Owner = m;
             ShowInTaskbar = false;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -2395,6 +2599,133 @@ namespace QiheiCursor
                 _themeChips.Add(wrap);
             }
             sp.Children.Add(wp);
+
+            // ---- 在线皮肤 ----
+            sp.Children.Add(Head("在线皮肤 · Sweezy"));
+            var skinTop = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+            skinTop.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            skinTop.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            _skinLabel = new TextBlock
+            {
+                Text = "", FontSize = 11, Foreground = new SolidColorBrush(MainWindow.C_MUTED),
+                VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                FontFamily = new FontFamily("Microsoft YaHei")
+            };
+            _skinOff = new Border
+            {
+                CornerRadius = new CornerRadius(9), Padding = new Thickness(11, 5, 11, 5),
+                BorderThickness = new Thickness(1), Cursor = Cursors.Hand,
+                Background = new SolidColorBrush(MainWindow.C_CARD), BorderBrush = new SolidColorBrush(MainWindow.C_LINE),
+                Child = new TextBlock
+                {
+                    Text = "回到柒嘿", FontSize = 10.5, Foreground = new SolidColorBrush(MainWindow.C_TEXT),
+                    FontFamily = new FontFamily("Microsoft YaHei")
+                }
+            };
+            _skinOff.MouseLeftButtonUp += delegate
+            {
+                Sweezy.Clear();
+                _m.ApplyExternal("柒嘿默认");
+                UpdateSkinSel();
+            };
+            skinTop.Children.Add(_skinLabel);
+            Grid.SetColumn(_skinOff, 1);
+            skinTop.Children.Add(_skinOff);
+            sp.Children.Add(skinTop);
+
+            var skScroll = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Height = 102, Margin = new Thickness(0, 0, 0, 6)
+            };
+            var strip = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+            foreach (var pickItem in Sweezy.Curated)
+            {
+                Sweezy.Pick p = pickItem;
+                var frame = new Border
+                {
+                    Width = 90, Height = 90, CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 0, 8, 0),
+                    Background = new SolidColorBrush(MainWindow.C_CARD),
+                    BorderBrush = new SolidColorBrush(MainWindow.C_LINE), BorderThickness = new Thickness(1),
+                    ClipToBounds = true, Cursor = Cursors.Hand, Tag = p.Slug
+                };
+                var inner = new Grid();
+                var thumb = new Border { Width = 90, Height = 90 };
+                try
+                {
+                    string cache = Path.Combine(Program.DataDir, "thumbs", p.Slug + ".png");
+                    if (File.Exists(cache))
+                    {
+                        var bi0 = new BitmapImage();
+                        bi0.BeginInit();
+                        bi0.StreamSource = new MemoryStream(File.ReadAllBytes(cache));
+                        bi0.CacheOption = BitmapCacheOption.OnLoad;
+                        bi0.DecodePixelWidth = 180;
+                        bi0.EndInit();
+                        bi0.Freeze();
+                        thumb.Background = new ImageBrush(bi0) { Stretch = Stretch.UniformToFill };
+                    }
+                }
+                catch { }
+                inner.Children.Add(thumb);
+                var nmBar = new Border
+                {
+                    VerticalAlignment = VerticalAlignment.Bottom,
+                    Background = new SolidColorBrush(Color.FromArgb(200, 8, 9, 12)),
+                    Padding = new Thickness(2, 3, 2, 4)
+                };
+                nmBar.Child = new TextBlock
+                {
+                    Text = p.Name, FontSize = 9.5, Foreground = new SolidColorBrush(Color.FromRgb(0xEC, 0xED, 0xF1)),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    TextTrimming = TextTrimming.CharacterEllipsis, FontFamily = new FontFamily("Microsoft YaHei")
+                };
+                inner.Children.Add(nmBar);
+                frame.Child = inner;
+                frame.MouseLeftButtonUp += delegate { InstallSkin(p.Slug); };
+                strip.Children.Add(frame);
+                _skinChips.Add(frame);
+            }
+            skScroll.Content = strip;
+            skScroll.PreviewMouseWheel += delegate(object sender, MouseWheelEventArgs e)
+            {
+                skScroll.ScrollToHorizontalOffset(skScroll.HorizontalOffset - e.Delta);
+                e.Handled = true;
+            };
+            sp.Children.Add(skScroll);
+
+            var pasteRow = new Grid { Margin = new Thickness(0, 0, 0, 5) };
+            pasteRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            pasteRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            _skinBox = new TextBox
+            {
+                Height = 30, FontSize = 11, Padding = new Thickness(9, 6, 9, 6),
+                Background = new SolidColorBrush(MainWindow.C_CARD),
+                Foreground = new SolidColorBrush(MainWindow.C_TEXT),
+                BorderBrush = new SolidColorBrush(MainWindow.C_LINE), BorderThickness = new Thickness(1),
+                FontFamily = new FontFamily("Microsoft YaHei"), Text = "粘贴 sweezy-cursors.com 的光标页链接"
+            };
+            _skinBox.GotFocus += delegate
+            {
+                if (_skinBox.Text.IndexOf("粘贴") == 0) _skinBox.Text = "";
+            };
+            var go = new Border
+            {
+                CornerRadius = new CornerRadius(9), Padding = new Thickness(14, 0, 14, 0), Margin = new Thickness(6, 0, 0, 0),
+                Background = new SolidColorBrush(MainWindow.C_TEXT), Cursor = Cursors.Hand,
+                Child = new TextBlock
+                {
+                    Text = "安装", FontSize = 11, Foreground = new SolidColorBrush(MainWindow.C_BG),
+                    FontFamily = new FontFamily("Microsoft YaHei"), VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+            go.MouseLeftButtonUp += delegate { InstallSkin(_skinBox.Text); };
+            pasteRow.Children.Add(_skinBox);
+            Grid.SetColumn(go, 1);
+            pasteRow.Children.Add(go);
+            sp.Children.Add(pasteRow);
+            sp.Children.Add(Note("滚轮可横向浏览。点卡片即下载并应用, 只替换箭头与手型, 其余仍用柒嘿。任意 Sweezy 光标页链接都可粘贴安装。"));
 
             // ---- 特效样式 ----
             sp.Children.Add(Head("点击特效样式"));
@@ -2540,10 +2871,19 @@ namespace QiheiCursor
             };
             sp.Children.Add(_updGo);
 
-            card.Child = sp;
+            var allScroll = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Padding = new Thickness(0)
+            };
+            allScroll.Content = sp;
+            card.Child = allScroll;
             Content = card;
             UpdateSel();
             UpdateAuto();
+            UpdateSkinSel();
+            LoadThumbs();
         }
 
         private void UpdateSel()
@@ -2566,6 +2906,96 @@ namespace QiheiCursor
                 bool on = (string)b.Tag == (_m.CurFxTintHex ?? "");
                 b.BorderBrush = new SolidColorBrush(on ? Colors.White : Colors.Transparent);
             }
+        }
+
+        private void UpdateSkinSel()
+        {
+            if (Sweezy.Active) _skinLabel.Text = "当前: " + Sweezy.ActiveName + "  ·  来自 Sweezy";
+            else _skinLabel.Text = "当前: 柒嘿默认指针";
+            _skinOff.Visibility = Sweezy.Active ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var b in _skinChips)
+            {
+                string s = b.Tag as string;
+                bool on = Sweezy.Active && s == Sweezy.ActiveSlug;
+                b.BorderBrush = new SolidColorBrush(on ? MainWindow.C_ACCENT : MainWindow.C_LINE);
+                b.BorderThickness = new Thickness(on ? 2 : 1);
+            }
+        }
+
+        private void InstallSkin(string input)
+        {
+            string slug = Sweezy.ParseSlug(input);
+            if (slug.Length == 0) { _m.SetStatus("点上面的卡片, 或粘贴 Sweezy 光标页链接", true); return; }
+            _m.SetStatus("正在下载 " + slug + " ...", false);
+            var th = new Thread(delegate()
+            {
+                Sweezy.Result res = Sweezy.Install(slug);
+                Dispatcher.BeginInvoke(new Action(delegate()
+                {
+                    if (res.Err != null) { _m.SetStatus("皮肤安装失败: " + res.Err, true); return; }
+                    _m.ApplyExternal(res.Name);
+                    UpdateSkinSel();
+                }));
+            });
+            th.IsBackground = true;
+            th.Start();
+        }
+
+        private void LoadThumbs()
+        {
+            var th = new Thread(delegate()
+            {
+                try { System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072; }
+                catch { }
+                foreach (var p in Sweezy.Curated)
+                {
+                    byte[] data = null;
+                    string cache = Path.Combine(Program.DataDir, "thumbs", p.Slug + ".png");
+                    try
+                    {
+                        if (File.Exists(cache)) data = File.ReadAllBytes(cache);
+                        else
+                        {
+                            using (var wc = new System.Net.WebClient())
+                            {
+                                wc.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+                                data = wc.DownloadData(p.Poster);
+                            }
+                            Directory.CreateDirectory(Path.Combine(Program.DataDir, "thumbs"));
+                            File.WriteAllBytes(cache, data);
+                        }
+                    }
+                    catch { }
+                    if (data == null) continue;
+                    string slug = p.Slug;
+                    byte[] d = data;
+                    Dispatcher.BeginInvoke(new Action(delegate()
+                    {
+                        foreach (var b in _skinChips)
+                        {
+                            if ((b.Tag as string) != slug) continue;
+                            var cell2 = b.Child as Grid;
+                            if (cell2 == null || cell2.Children.Count == 0) continue;
+                            var tb = cell2.Children[0] as Border;
+                            if (tb == null) continue;
+                            try
+                            {
+                                var bi = new BitmapImage();
+                                bi.BeginInit();
+                                bi.StreamSource = new MemoryStream(d);
+                                bi.CacheOption = BitmapCacheOption.OnLoad;
+                                bi.DecodePixelWidth = 180;
+                                bi.EndInit();
+                                bi.Freeze();
+                                tb.Background = new ImageBrush(bi) { Stretch = Stretch.UniformToFill };
+                            }
+                            catch { }
+                        }
+                    }));
+                }
+            });
+            th.IsBackground = true;
+            th.Start();
         }
 
         private void UpdateAuto()
@@ -2603,7 +3033,7 @@ namespace QiheiCursor
 
     internal static class Updater
     {
-        public const string AppVer = "1.5.2";
+        public const string AppVer = "1.6.0";
         private const string Api = "https://api.github.com/repos/xiaowu-fox/qihei-cursor/releases/latest";
 
         internal class Info
