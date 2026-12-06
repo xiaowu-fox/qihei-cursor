@@ -65,6 +65,9 @@ namespace QiheiCursor
                     CurWriter.Write(Path.Combine(dir, r.Key + ".cur"), bmp, hx, hy);
             }
         }
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+        [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
+        private static Mutex _inst;
         [STAThread]
         private static void Main(string[] args)
         {
@@ -102,6 +105,22 @@ namespace QiheiCursor
                 return;
             }
 
+            bool firstInst = true;
+            try { _inst = new Mutex(true, "QiheiCursor_Single_App", out firstInst); } catch { }
+            if (!firstInst)
+            {
+                var me = System.Diagnostics.Process.GetCurrentProcess();
+                foreach (var pr in System.Diagnostics.Process.GetProcessesByName(me.ProcessName))
+                {
+                    if (pr.Id == me.Id) continue;
+                    IntPtr h = pr.MainWindowHandle;
+                    if (h == IntPtr.Zero) continue;
+                    ShowWindow(h, 9);
+                    SetForegroundWindow(h);
+                    break;
+                }
+                return;
+            }
             DataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "QiheiCursor");
             Directory.CreateDirectory(DataDir);
             CurDir = Path.Combine(DataDir, "cursors");
@@ -1516,7 +1535,7 @@ namespace QiheiCursor
             Closing += delegate (object s, System.ComponentModel.CancelEventArgs e)
             {
                 e.Cancel = true;
-                Hide();
+                WindowState = WindowState.Minimized;
             };
         }
 
@@ -2173,7 +2192,9 @@ namespace QiheiCursor
             _m = m;
             Title = "柒嘿指针 · 设置";
             Width = 452; Height = 700;
-            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            Owner = m;
+            ShowInTaskbar = false;
+            WindowStartupLocation = WindowStartupLocation.CenterOwner;
             WindowStyle = WindowStyle.None;
             AllowsTransparency = true;
             Background = Brushes.Transparent;
@@ -2482,7 +2503,7 @@ namespace QiheiCursor
 
     internal static class Updater
     {
-        public const string AppVer = "1.4.0";
+        public const string AppVer = "1.4.1";
         private const string Api = "https://api.github.com/repos/xiaowu-fox/qihei-cursor/releases/latest";
 
         internal class Info
