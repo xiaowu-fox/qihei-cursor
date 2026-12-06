@@ -291,7 +291,7 @@ namespace QiheiCursor
         public static SD.Color InkHi = SD.Color.FromArgb(255, 46, 48, 57);
         public static SD.Color EyeC = SD.Color.FromArgb(255, 214, 242, 74);
         public static readonly SD.Color PupilC = SD.Color.FromArgb(255, 9, 9, 11);
-        public static SD.Color RimC = SD.Color.FromArgb(0, 255, 255, 255);
+        public static SD.Color RimC = SD.Color.FromArgb(110, 255, 255, 255);
         public static readonly SD.Color PaperC = SD.Color.FromArgb(255, 244, 245, 248);
 
         private const float RimW = 0.85f;    // 外描边宽度
@@ -543,9 +543,9 @@ namespace QiheiCursor
         public static void Arrow(SD.Graphics g)
         {
             Poly(g, 0.38f, new SD.PointF[] {
-                new SD.PointF(1.7f, 1.4f), new SD.PointF(1.7f, 20.0f), new SD.PointF(6.3f, 15.0f),
-                new SD.PointF(9.2f, 22.9f), new SD.PointF(11.9f, 21.6f), new SD.PointF(9.2f, 13.4f),
-                new SD.PointF(14.8f, 12.4f)
+                new SD.PointF(1.7f, 1.3f), new SD.PointF(1.7f, 20.6f), new SD.PointF(5.9f, 18.4f),
+                new SD.PointF(7.6f, 23.6f), new SD.PointF(10.6f, 22.2f), new SD.PointF(8.8f, 14.6f),
+                new SD.PointF(14.4f, 12.0f)
             });
         }
 
@@ -2603,7 +2603,7 @@ namespace QiheiCursor
 
     internal static class Updater
     {
-        public const string AppVer = "1.5.0";
+        public const string AppVer = "1.5.2";
         private const string Api = "https://api.github.com/repos/xiaowu-fox/qihei-cursor/releases/latest";
 
         internal class Info
