@@ -1614,7 +1614,7 @@ namespace QiheiCursor
             logoBox.Children.Add(logo);
             var tt = new StackPanel { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             tt.Children.Add(new TextBlock { Text = "柒嘿指针", Foreground = new SolidColorBrush(C_TEXT), FontSize = 16, FontWeight = FontWeights.SemiBold, FontFamily = new FontFamily("Microsoft YaHei") });
-            tt.Children.Add(new TextBlock { Text = "QIHEI  CURSOR  ·  v1.4", Foreground = new SolidColorBrush(C_MUTED), FontSize = 10.5, Margin = new Thickness(0, 1, 0, 0) });
+            tt.Children.Add(new TextBlock { Text = "QIHEI  CURSOR  ·  v1.4.2", Foreground = new SolidColorBrush(C_MUTED), FontSize = 10.5, Margin = new Thickness(0, 1, 0, 0) });
             logoBox.Children.Add(tt);
             bar.Children.Add(logoBox);
 
@@ -1856,6 +1856,7 @@ namespace QiheiCursor
             };
             b.MouseEnter += delegate { b.Background = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)); };
             b.MouseLeave += delegate { b.Background = Brushes.Transparent; };
+            b.MouseLeftButtonDown += delegate (object s2, MouseButtonEventArgs e2) { e2.Handled = true; };
             b.MouseLeftButtonUp += delegate { act(); };
             return b;
         }
@@ -2129,7 +2130,7 @@ namespace QiheiCursor
 
         private void HideToTray()
         {
-            Hide();
+            WindowState = WindowState.Minimized;
         }
 
         private static Brush CheckerBrush()
@@ -2503,7 +2504,7 @@ namespace QiheiCursor
 
     internal static class Updater
     {
-        public const string AppVer = "1.4.1";
+        public const string AppVer = "1.4.2";
         private const string Api = "https://api.github.com/repos/xiaowu-fox/qihei-cursor/releases/latest";
 
         internal class Info
