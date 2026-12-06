@@ -9,7 +9,7 @@
 ## 特性
 
 - **17 种光标角色** — 箭头 / 手型 / 文本 / 忙 / 后台 / 精确选择 / 调整大小全方向 / 禁止 / 帮助 / 笔 / 十字 / 图钉 / 人形，统一视觉：纯黑主体 + 极淡描边。
-- **在线皮肤（Sweezy）** — 内置 15 套 sweezy-cursors.com 的黑系光标包，点一下就下载应用，只换箭头与手型；也可以粘贴任意 Sweezy 光标页链接安装。
+- **在线皮肤（GitHub 源）** — 内置 4 套精选开源光标包（Bibata 现代·黑/冰、macOS、BreezeX 黑），已打包进 exe，不联网也秒装；点卡片先弹预览窗，箭头/手型/忙三格看清了才换上，缺的角色自动沿用柒嘿自带的。同时保留在线下载兜底（多镜像回退 + 断点续传）。
 - **8 套配色** — 柒嘿墨 / 朱砂 / 深海 / 琥珀 / 樱花 / 青瓷 / 夜紫 / RGB 炫彩，一键整套换色。
 - **RGB 炫彩** — 主指针与手型变成 24 帧色相流动的动画光标。
 - **4 款点击特效** — 光环 / 爪印 / 星芒 / 涟漪，颜色可跟随主题或单独指定。
@@ -21,7 +21,7 @@
 
 ## 使用
 
-1. 下载 [Releases](https://github.com/xiaowu-fox/qihei-cursor/releases) 里的 `Qihei-Cursor-v1.6.0.zip`，解压。
+1. 下载 [Releases](https://github.com/xiaowu-fox/qihei-cursor/releases) 里的 `Qihei-Cursor-v1.7.0.zip`，解压。
 2. 双击 `柒嘿指针.exe`。
 3. 拖滑块选大小 → 点「设置」挑配色和特效 → 点「应用柒嘿指针」。
 
@@ -32,6 +32,10 @@
 | 设置面板 | 在线皮肤 |
 |---|---|
 | ![设置](预览/设置面板.png) | ![皮肤](预览/在线皮肤.png) |
+
+**点卡片先看预览，三格都满意了再换：**
+
+![预览窗](预览/皮肤预览.png)
 
 | RGB 炫彩 | 点击特效 |
 |---|---|
@@ -69,7 +73,10 @@
 
 - [Cursor Selector](https://github.com/ful1e5/Cursor-Selector)（MIT）— 产品形态：角色并排预览、一键应用/还原、便携不驻留
 - [Bibata Cursor](https://github.com/ful1e5/Bibata_Cursor)（GPL-3.0）— 光标形态：多尺寸方案、深色主体 + 细白描边
+- [BreezeX Cursor](https://github.com/ful1e5/BreezeX_Cursor) / [apple_cursor](https://github.com/ful1e5/apple_cursor)（MIT）— 在线皮肤里的包源自这两个仓库
 - 动画与更新机制沿用同作者的 [柒嘿打字猫](https://github.com/xiaowu-fox/qihei-typing-cat)
+
+在线皮肤里的 4 套包由各自原作者发布在 GitHub，按其原授权使用；本程序只做下载、裁剪与本地安装。
 
 所有角色图形为自行矢量绘制，未使用上述项目素材。
 
