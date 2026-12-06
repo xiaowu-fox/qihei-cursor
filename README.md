@@ -1,4 +1,4 @@
-# 柒嘿指针 · Qihei Cursor
+﻿# 柒嘿指针 · Qihei Cursor
 
 一套能换配色的 Windows 鼠标指针：17 个角色全部矢量重绘，大小随便拖，点下去有特效，主指针还能跑彩虹。
 
@@ -20,11 +20,11 @@
 
 ## 使用
 
-1. 下载 [Releases](https://github.com/xiaowu-fox/qihei-cursor/releases) 里的 `Qihei-Cursor-v1.4.0.zip`，解压。
+1. 下载 [Releases](https://github.com/xiaowu-fox/qihei-cursor/releases) 里的 `Qihei-Cursor-v1.4.1.zip`，解压。
 2. 双击 `柒嘿指针.exe`。
 3. 拖滑块选大小 → 点「设置」挑配色和特效 → 点「应用柒嘿指针」。
 
-关闭窗口会缩到托盘，托盘右键可退出。点击特效需要程序留在托盘运行。
+关闭窗口只是最小化到任务栏，点任务栏按钮即恢复；右下角托盘也有猫头图标（Win11 可能折叠进 ^）。退出走托盘右键菜单。点击特效需要程序在后台运行。
 
 ## 截图
 
