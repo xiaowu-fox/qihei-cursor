@@ -135,8 +135,10 @@ namespace QiheiCursor
                 {
                     int sz = 48;
                     if (args.Length > 1) int.TryParse(args[1], out sz);
+                    var th = Themes.Get(Cfg.Get("theme", "ink"));
+                    Themes.Use(th);
                     string dir = Path.Combine(CurDir, "s" + sz);
-                    Generate(dir, sz, false);
+                    Generate(dir, sz, th.Rgb);
                     CursorSys.Apply(dir, sz);
                     return;
                 }
@@ -942,12 +944,12 @@ namespace QiheiCursor
         public static readonly List<Theme> All = new List<Theme>
         {
             new Theme("ink",      "柒嘿墨",   "#17181D", "#D6F24A", false),
-            new Theme("cinnabar", "朱砂",     "#1C1114", "#FF5A4E", false),
-            new Theme("ocean",    "深海",     "#0E1622", "#4FC3FF", false),
-            new Theme("amber",    "琥珀",     "#1F1710", "#FFB43C", false),
-            new Theme("sakura",   "樱花",     "#1E1418", "#FF8FC4", false),
-            new Theme("jade",     "青瓷",     "#101A18", "#5CE0B0", false),
-            new Theme("violet",   "夜紫",     "#17111F", "#B48CFF", false),
+            new Theme("cinnabar", "朱砂",     "#3A1517", "#FF5A4E", false),
+            new Theme("ocean",    "深海",     "#10243A", "#4FC3FF", false),
+            new Theme("amber",    "琥珀",     "#3A2A12", "#FFB43C", false),
+            new Theme("sakura",   "樱花",     "#351C26", "#FF8FC4", false),
+            new Theme("jade",     "青瓷",     "#10302A", "#5CE0B0", false),
+            new Theme("violet",   "夜紫",     "#241836", "#B48CFF", false),
             new Theme("rgb",      "RGB 炫彩", "#17181D", "#D6F24A", true)
         };
 
@@ -1135,6 +1137,52 @@ namespace QiheiCursor
         {
             SystemParametersInfo(SPI_SETCURSORS, 0, IntPtr.Zero, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE);
         }
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr LoadCursorFromFile(string path);
+        [DllImport("user32.dll")]
+        private static extern bool SetSystemCursor(IntPtr hcur, uint id);
+        [DllImport("user32.dll")]
+        private static extern IntPtr LoadCursor(IntPtr hInst, IntPtr name);
+
+        private static readonly Dictionary<string, uint> OcrMap = new Dictionary<string, uint>
+        {
+            { "Arrow", 32512 }, { "IBeam", 32513 }, { "Wait", 32514 }, { "Crosshair", 32515 },
+            { "UpArrow", 32516 }, { "SizeNWSE", 32642 }, { "SizeNESW", 32643 }, { "SizeWE", 32644 },
+            { "SizeNS", 32645 }, { "SizeAll", 32646 }, { "No", 32648 }, { "Hand", 32649 },
+            { "AppStarting", 32650 }, { "Help", 32651 }, { "NWPen", 32631 }, { "Pin", 32671 },
+            { "Person", 32672 }
+        };
+
+        public static void ApplyNative(string dir)
+        {
+            foreach (var r in Roles.All)
+            {
+                uint id;
+                if (!OcrMap.TryGetValue(r.Key, out id)) continue;
+                string file = Path.Combine(dir, r.Key + ".ani");
+                if (!File.Exists(file)) file = Path.Combine(dir, r.Key + ".cur");
+                if (!File.Exists(file)) continue;
+                try
+                {
+                    IntPtr h = LoadCursorFromFile(file);
+                    if (h != IntPtr.Zero) SetSystemCursor(h, id);
+                }
+                catch { }
+            }
+        }
+
+        public static void RestoreNative()
+        {
+            foreach (var kv in OcrMap)
+            {
+                try
+                {
+                    IntPtr h = LoadCursor(IntPtr.Zero, (IntPtr)(int)kv.Value);
+                    if (h != IntPtr.Zero) SetSystemCursor(h, kv.Value);
+                }
+                catch { }
+            }
+        }
 
         public static string BackupFile { get { return Path.Combine(Program.DataDir, "backup.txt"); } }
 
@@ -1173,6 +1221,15 @@ namespace QiheiCursor
                 }
                 k.SetValue("", "柒嘿指针 " + size + "px", RegistryValueKind.String);
             }
+            ApplyNative(dir);
+            try
+            {
+                using (var kb = Registry.CurrentUser.CreateSubKey(RegPath))
+                {
+                    if (kb != null) kb.SetValue("CursorBaseSize", size, RegistryValueKind.DWord);
+                }
+            }
+            catch { }
             Refresh();
             SaveState(dir, size);
             return null;
@@ -1202,6 +1259,15 @@ namespace QiheiCursor
                     else k.SetValue(kv.Key, kv.Value, RegistryValueKind.ExpandString);
                 }
             }
+            RestoreNative();
+            try
+            {
+                using (var kb = Registry.CurrentUser.CreateSubKey(RegPath))
+                {
+                    if (kb != null) kb.SetValue("CursorBaseSize", 32, RegistryValueKind.DWord);
+                }
+            }
+            catch { }
             Refresh();
             File.Delete(BackupFile);
             return null;
@@ -1614,7 +1680,7 @@ namespace QiheiCursor
             logoBox.Children.Add(logo);
             var tt = new StackPanel { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             tt.Children.Add(new TextBlock { Text = "柒嘿指针", Foreground = new SolidColorBrush(C_TEXT), FontSize = 16, FontWeight = FontWeights.SemiBold, FontFamily = new FontFamily("Microsoft YaHei") });
-            tt.Children.Add(new TextBlock { Text = "QIHEI  CURSOR  ·  v1.4.2", Foreground = new SolidColorBrush(C_MUTED), FontSize = 10.5, Margin = new Thickness(0, 1, 0, 0) });
+            tt.Children.Add(new TextBlock { Text = "QIHEI  CURSOR  ·  v1.4.4", Foreground = new SolidColorBrush(C_MUTED), FontSize = 10.5, Margin = new Thickness(0, 1, 0, 0) });
             logoBox.Children.Add(tt);
             bar.Children.Add(logoBox);
 
@@ -2100,7 +2166,7 @@ namespace QiheiCursor
                 string err = CursorSys.Apply(_currentDir, _size);
                 if (err != null) { SetStatus(err, true); return; }
                 Cfg.Set("size", _size.ToString());
-                SetStatus("已应用 · " + _size + "px " + _theme.Name, false);
+                SetStatus("已应用 · " + _size + "px " + _theme.Name + (_size != 32 ? " · 大小需注销后生效" : ""), false);
                 if (_tray != null) _tray.ShowBalloonTip(1600, "柒嘿指针", "已换上柒嘿指针喵~ 想换回随时点「还原默认」", WF.ToolTipIcon.None);
             }
             catch (Exception ex) { SetStatus("应用失败: " + ex.Message, true); }
@@ -2504,7 +2570,7 @@ namespace QiheiCursor
 
     internal static class Updater
     {
-        public const string AppVer = "1.4.2";
+        public const string AppVer = "1.4.4";
         private const string Api = "https://api.github.com/repos/xiaowu-fox/qihei-cursor/releases/latest";
 
         internal class Info
